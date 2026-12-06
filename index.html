@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>수멕스 주간 마케팅 보고서</title>
+<style>
+:root{--ink:#1c2430;--mute:#667085;--line:#e3e7ee;--bg:#f6f7f9;--card:#fff;--navy:#16324f;--teal:#0f7b6c;--amber:#b7791f;--red:#b42318}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 "Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+header{background:var(--navy);color:#fff;padding:28px 20px}
+.wrap{max-width:980px;margin:0 auto;padding:0 20px}
+header .wrap{padding:0}
+h1{margin:0 0 4px;font-size:22px}
+header p{margin:0;opacity:.8;font-size:14px}
+select{margin-top:14px;padding:6px 10px;border-radius:6px;border:0;font:inherit}
+main{padding:24px 0 60px}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:22px 24px;margin-bottom:18px}
+h2{font-size:17px;margin:0 0 12px}
+.lead{font-size:17px;font-weight:600;line-height:1.55}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:6px}
+.kpi{border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.kpi b{display:block;font-size:26px;line-height:1.2}
+.kpi span{color:var(--mute);font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:600;font-size:13px}
+td.n,th.n{text-align:right;white-space:nowrap}
+.bar{height:8px;background:var(--teal);border-radius:4px;min-width:2px}
+.pass{color:var(--teal);font-weight:600}.fail{color:var(--red);font-weight:600}
+.pri-높음{color:var(--red);font-weight:700}.pri-중간{color:var(--amber);font-weight:700}.pri-낮음{color:var(--mute);font-weight:700}
+.note{color:var(--mute);font-size:13px;margin-top:10px}
+.score{display:inline-block;margin-right:18px}
+.score b{font-size:22px}
+ul{margin:6px 0 0;padding-left:20px}
+svg{width:100%;height:auto;display:block}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:720px){.two{grid-template-columns:1fr}section{padding:18px 16px}}
+@media print{header{background:#fff;color:#000}select{display:none}section{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>수멕스 주간 마케팅 보고서</h1>
+<p id="period"></p>
+<select id="weekSel" aria-label="주차 선택"></select>
+</div></header>
+<main class="wrap" id="app"></main>
+
+<script>
+let W=[], app = document.getElementById('app'), sel = document.getElementById('weekSel');
+const e = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+sel.onchange=()=>render(W[sel.value]);
+
+function line(data, color, h=140){
+  const wd=560,pad=24,max=Math.max(...data.map(d=>d[1]),1),step=(wd-pad*2)/(data.length-1||1);
+  const pts=data.map((d,i)=>[pad+i*step,h-pad-(d[1]/max)*(h-pad*2)]);
+  return `<svg viewBox="0 0 ${wd} ${h}" role="img" aria-label="일별 추이">`+
+   `<polyline fill="none" stroke="${color}" stroke-width="2.5" points="${pts.map(p=>p.join(',')).join(' ')}"/>`+
+   pts.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="${color}"/><text x="${p[0]}" y="${p[1]-9}" text-anchor="middle" font-size="12" fill="#1c2430">${data[i][1]}</text><text x="${p[0]}" y="${h-6}" text-anchor="middle" font-size="11" fill="#667085">${data[i][0]}</text>`).join('')+`</svg>`;
+}
+function bars(rows){
+  const max=Math.max(...rows.map(r=>r[rows[0].length-1===2&&typeof r[2]==='number'?2:1]),1);
+  return `<table>`+rows.map(r=>{const v=typeof r[2]==='number'?r[2]:r[1];const l=typeof r[2]==='number'?r[1]:r[0];return `<tr><td style="width:46%">${e(l)}</td><td><div class="bar" style="width:${v/max*100}%"></div></td><td class="n">${v}</td></tr>`}).join('')+`</table>`;
+}
+function render(w){
+  document.getElementById('period').textContent=`${w.from} ~ ${w.to} · 작성 ${w.written}`;
+  const total=w.blog.daily.reduce((a,d)=>a+d[1],0), search=w.blog.referrers.filter(r=>/통합검색|블로그검색|Google/.test(r[0])).reduce((a,r)=>a+r[1],0);
+  const g=w.geo, cit=w.aiCitation;
+  app.innerHTML=`
+  <section><h2>한 줄 요약</h2><p class="lead">${e(w.headline)}</p>
+   <div class="kpis">
+    <div class="kpi"><b>${total}</b><span>블로그 조회수</span></div>
+    <div class="kpi"><b>${Math.round(search/total*100)}%</b><span>검색 유입 비중(${search}회)</span></div>
+    <div class="kpi"><b>${w.google.clicks} / ${w.google.impressions}</b><span>구글 클릭 / 노출</span></div>
+    <div class="kpi"><b>${w.google.indexed}</b><span>구글 색인된 페이지(미색인 ${w.google.notIndexed})</span></div>
+    <div class="kpi"><b>${w.instagram.followers}</b><span>인스타 팔로워(게시물 ${w.instagram.posts})</span></div>
+   </div></section>
+
+  <section><h2>네이버 블로그 (eunsung_ing)</h2>
+   ${line(w.blog.daily,'#16324f')}
+   <p class="note">${e(w.blog.prevPartial)} 공감 ${w.blog.likes}, 댓글 ${w.blog.comments}, 동영상 재생 ${w.blog.videoPlays}, 이웃 증감 ${w.blog.neighbors}.</p>
+   <div class="two" style="margin-top:14px">
+    <div><h2 style="font-size:15px">유입 경로</h2>${bars(w.blog.referrers)}</div>
+    <div><h2 style="font-size:15px">유입 검색어</h2>${bars(w.blog.queries)}</div>
+   </div></section>
+
+  <section><h2>글별 조회수</h2>
+   <table><tr><th>유형</th><th>글</th><th class="n">조회</th></tr>${w.blog.posts.map(p=>`<tr><td>${e(p[0])}</td><td>${e(p[1])}</td><td class="n">${p[2]}</td></tr>`).join('')}</table></section>
+
+  <section><h2>검색엔진 (홈페이지 sumex.co.kr)</h2>
+   <div class="two"><div><h2 style="font-size:15px">Google 서치콘솔 · ${e(w.google.range)}</h2>
+    <p>클릭 ${w.google.clicks}, 노출 ${w.google.impressions}, CTR ${w.google.ctr}%, 평균 순위 ${w.google.position}</p>
+    <table><tr><th>일</th><th class="n">클릭</th><th class="n">노출</th></tr>${w.google.daily.map(d=>`<tr><td>${d[0]}</td><td class="n">${d[1]}</td><td class="n">${d[2]}</td></tr>`).join('')}</table>
+    <p class="note">색인 ${w.google.indexed}건 / 미색인 ${w.google.notIndexed}건 (${e(w.google.notIndexedReason)})</p></div>
+    <div><h2 style="font-size:15px">네이버 서치어드바이저</h2><p>사이트맵 ${e(w.naver.sitemap)}, HTTPS ${e(w.naver.https)}</p><p class="note">${e(w.naver.note)}</p></div></div></section>
+
+  <section><h2>GEO · SEO · AEO 점검 (${e(g.checkedAt)})</h2>
+   <p>${Object.entries(g.scores).map(([k,v])=>`<span class="score">${k} <b>${v}</b></span>`).join('')}</p>
+   <table>${g.checks.map(c=>`<tr><td style="width:56px">${c[0]}</td><td>${e(c[1])}</td><td class="n ${c[2]}">${c[2]==='pass'?'통과':'보완'}</td></tr>`).join('')}</table>
+   <p class="note">${e(g.caveat)}</p></section>
+
+  <section><h2>AI 인용 모니터링 · ${e(cit.status)}</h2>
+   <p>${e(cit.note)}</p><p class="note">대상 엔진: ${e(cit.engines)}</p>
+   <ul>${cit.prompts.map(p=>`<li>${e(p)}</li>`).join('')}</ul></section>
+
+  <section><h2>다음 주 해야 할 일</h2>
+   <table><tr><th style="width:52px">순위</th><th>할 일</th><th style="width:110px">담당</th><th style="width:60px">기한</th></tr>
+   ${w.actions.map(a=>`<tr><td class="pri-${a[0]}">${a[0]}</td><td><b>${e(a[1])}</b><br><span class="note">${e(a[2])}</span></td><td>${e(a[3])}</td><td>${e(a[4])}</td></tr>`).join('')}</table></section>
+
+  <section><h2>은성님 결정이 필요한 것</h2><ul>${w.confirm.map(c=>`<li>${e(c)}</li>`).join('')}</ul>
+   <p class="note">${e(w.limits)}</p></section>`;
+}
+
+async function unlock(code){const buf=new Uint8Array(await (await fetch('data.bin?t='+Date.now())).arrayBuffer());const salt=buf.slice(0,16),iv=buf.slice(16,28),ct=buf.slice(28);
+ const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(code),'PBKDF2',false,['deriveKey']);
+ const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:300000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
+ const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv},key,ct);W=JSON.parse(new TextDecoder().decode(pt));
+ W.forEach((w,i)=>{const o=document.createElement('option');o.value=i;o.textContent=w.id+' ('+w.from+' ~ '+w.to+')';sel.appendChild(o)});render(W[0]);document.getElementById('gate').remove();sessionStorage.setItem('mk',code)}
+const gate=document.createElement('div');gate.id='gate';gate.style.cssText='max-width:320px;margin:80px auto;text-align:center';
+gate.innerHTML='<p style="font-size:16px">접속코드를 입력하세요</p><input id="pw" type="password" inputmode="numeric" autocomplete="off" style="padding:10px;font-size:18px;width:100%;text-align:center;border:1px solid #ccc;border-radius:6px"><p id="msg" style="color:#b42318;min-height:1.4em"></p>';
+app.appendChild(gate);const pw=document.getElementById('pw');
+async function go(){try{await unlock(pw.value)}catch(e){document.getElementById('msg').textContent='코드가 맞지 않습니다';pw.value=''}}
+pw.addEventListener('keydown',e=>{if(e.key==='Enter')go()});
+const saved=sessionStorage.getItem('mk');if(saved)unlock(saved).catch(()=>{});
+</script>
+</body>
+</html>
