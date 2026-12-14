@@ -87,7 +87,7 @@ function render(w){
    </div></section>
 
   <section><h2>글별 조회수</h2>
-   <table><tr><th>유형</th><th>글</th><th class="n">조회</th></tr>${w.blog.posts.map(p=>`<tr><td>${e(p[0])}</td><td>${e(p[1])}</td><td class="n">${p[2]}</td></tr>`).join('')}</table></section>
+   <table><tr><th>유형</th><th>글</th><th class="n">조회</th></tr>${w.blog.posts.map(p=>`<tr><td>${e(p[0])}</td><td>${e(p[1])}</td><td class="n">${p[2]}</td></tr>`).join('')}</table>${w.blog.postNote?`<p class="note">${e(w.blog.postNote)}</p>`:''}</section>
 
   <section><h2>검색엔진 (홈페이지 sumex.co.kr)</h2>
    <div class="two"><div><h2 style="font-size:15px">Google 서치콘솔 · ${e(w.google.range)}</h2>
@@ -103,7 +103,7 @@ function render(w){
 
   <section><h2>AI 인용 모니터링 · ${e(cit.status)}</h2>
    <p>${e(cit.note)}</p><p class="note">대상 엔진: ${e(cit.engines)}</p>
-   <ul>${cit.prompts.map(p=>`<li>${e(p)}</li>`).join('')}</ul></section>
+   ${cit.results?`<table><tr>${cit.resultsHead.map(h=>`<th>${e(h)}</th>`).join('')}</tr>${cit.results.map(r=>`<tr>${r.map(c=>`<td>${e(c)}</td>`).join('')}</tr>`).join('')}</table>`:`<ul>${cit.prompts.map(p=>`<li>${e(p)}</li>`).join('')}</ul>`}</section>
 
   <section><h2>다음 주 해야 할 일</h2>
    <table><tr><th style="width:52px">순위</th><th>할 일</th><th style="width:110px">담당</th><th style="width:60px">기한</th></tr>
